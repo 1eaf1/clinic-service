@@ -140,23 +140,38 @@ def test_tc3_thirty_minute_boundary(server: str, page: Page) -> None:
 
 
 def test_tc4_partial_edges_are_dropped(server: str, page: Page) -> None:
-    """ID: TC-4. Граничный: неполные края интервала не превращаются в слоты.
+    """ID: TC-4. Граничный: слоты режутся строго по границам :00/:30.
 
     Предусловие: приложение запущено с демо-данными; открыта страница
     «Управление расписанием».
-    Данные: поликлиника №01, врач Соколова Анна Сергеевна, дата через 23 дня
-    по МСК, интервал 12:15–13:45 без перерыва.
-    Шаги: заполнить форму и нажать «Создать расписание».
-    Ожидаемый результат: созданы только полные слоты 12:30–13:00 и 13:00–13:30.
+    Данные: поликлиника №01, врач Соколова Анна Сергеевна. Значение на границе:
+    дата через 23 дня по МСК, интервал 12:00–13:00 без перерыва. Значение рядом
+    с границей: дата через 24 дня по МСК, интервал 12:01–13:29 без перерыва.
+    Шаги: 1) создать интервал 12:00–13:00 и открыть расписание на эту дату;
+    2) вернуться в «Управление расписанием», отправить интервал 12:01–13:29 на
+    вторую дату и открыть расписание на неё.
+    Ожидаемый результат: после шага 1 два слота 12:00–12:30 и 12:30–13:00;
+    после шага 2 — один слот 12:30–13:00, крайние слоты отброшены, потому что
+    начало сдвинуто на минуту вперёд, а окончание — на минуту назад.
     """
-    day = date_after(23)
+    boundary_day = date_after(23)
+    shifted_day = date_after(24)
+
     open_manage(page)
-    fill_interval(page, day, "12:15", "13:45")
+    fill_interval(page, boundary_day, "12:00", "13:00")
 
     expect(page.get_by_text("Создано слотов: 2. Существующие слоты сохранены.")).to_be_visible()
     expect(page.get_by_text("Свободно: 2 из 2")).to_be_visible()
     expect(page.locator("tbody tr")).to_have_count(2)
+    expect(page.get_by_text("12:00 — 12:30")).to_be_visible()
     expect(page.get_by_text("12:30 — 13:00")).to_be_visible()
-    expect(page.get_by_text("13:00 — 13:30")).to_be_visible()
+
+    open_manage(page)
+    fill_interval(page, shifted_day, "12:01", "13:29")
+
+    expect(page.get_by_text("Создано слотов: 1. Существующие слоты сохранены.")).to_be_visible()
+    expect(page.get_by_text("Свободно: 1 из 1")).to_be_visible()
+    expect(page.locator("tbody tr")).to_have_count(1)
+    expect(page.get_by_text("12:30 — 13:00")).to_be_visible()
     expect(page.get_by_text("12:00 — 12:30")).to_have_count(0)
-    expect(page.get_by_text("13:30 — 14:00")).to_have_count(0)
+    expect(page.get_by_text("13:00 — 13:30")).to_have_count(0)
