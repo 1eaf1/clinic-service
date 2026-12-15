@@ -120,6 +120,8 @@ def test_tc3_thirty_minute_boundary(server: str, page: Page) -> None:
     expect(page.get_by_text("Создано слотов: 1. Существующие слоты сохранены.")).to_be_visible()
     expect(page.get_by_text("Свободно: 1 из 1")).to_be_visible()
     expect(page.locator("tbody tr")).to_have_count(1)
+    expect(page.get_by_text("12:00 — 12:30")).to_be_visible()
+    expect(page.get_by_text("12:30 — 13:00")).to_have_count(0)
 
     open_manage(page)
     fill_interval(page, day, "12:30", "12:59")
@@ -133,6 +135,8 @@ def test_tc3_thirty_minute_boundary(server: str, page: Page) -> None:
     page.goto(f"/?clinic_id=1&doctor_id=1&date={day}")
     expect(page.get_by_text("Свободно: 1 из 1")).to_be_visible()
     expect(page.locator("tbody tr")).to_have_count(1)
+    expect(page.get_by_text("12:00 — 12:30")).to_be_visible()
+    expect(page.get_by_text("12:30 — 13:00")).to_have_count(0)
 
 
 def test_tc4_partial_edges_are_dropped(server: str, page: Page) -> None:
